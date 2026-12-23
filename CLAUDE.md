@@ -35,9 +35,9 @@ Auth: set `RUSTEZ_VSRX_KEY` for key-based or `RUSTEZ_VSRX_PASS` for password aut
 - **quick-xml lifetime gotcha** — always bind `tag.local_name()` to a `let` before calling `.as_ref()`. The temporary must outlive the borrow.
 - **Error types** — `RustEzError` is the single error enum. Wraps `NetconfError` via `#[from]`. Use `thiserror` derive.
 - **Per-RPC timeouts** — wrap every `client.rpc()` / `client.commit()` call in `tokio::time::timeout`. Default 30s.
-- **Config loading** — uses `client.load_configuration(action, format, config)` from rustnetconf 0.6. `build_load_xml()` is retained for `load_with_warnings()` only — that is the one candidate-modifying call still on the raw `rpc_with_warnings()` escape hatch, because rustnetconf has no `rpc_candidate_change_with_warnings`. `rollback()` uses the typed `client.rollback_configuration()`.
+- **Config loading** — uses `client.load_configuration(action, format, config)`. `load_with_warnings()` builds its XML with `build_load_xml()` and sends it through `client.rpc_candidate_change_with_warnings()`. `rollback()` uses the typed `client.rollback_configuration()`.
 - **ConfigPayload::Set** — maps to `LoadAction::Set, LoadFormat::Text`.
-- **Namespace prefix** — `build_load_xml()` uses `nc:` prefix on XML elements to match rustnetconf 0.7.1's `<nc:rpc>` envelope. Required for Junos 24.4 compatibility.
+- **Namespace prefix** — `build_load_xml()` uses `nc:` prefix on XML elements to match rustnetconf's `<nc:rpc>` envelope. Required for Junos 24.4 compatibility.
 - **Cluster auto-open** — `ConfigManager::load()` auto-calls `open_configuration(Private)` on clustered devices. `unlock()` auto-closes it. State tracked on `Device.config_db_open`.
 - **Candidate-dirty tracking** — rustnetconf only sends `<discard-changes/>` on close when *this* session dirtied the shared
   candidate. Typed ops (`load_configuration`, `rollback_configuration`, `edit_config`) mark it automatically; the raw `rpc()` /
