@@ -6,13 +6,14 @@
 //! ## Quick Start
 //!
 //! ```rust,no_run
-//! use rustez::Device;
+//! use rustez::{Device, HostKeyVerification};
 //!
 //! #[tokio::main]
 //! async fn main() -> Result<(), Box<dyn std::error::Error>> {
 //!     let mut dev = Device::connect("10.0.0.1")
 //!         .username("admin")
 //!         .password("secret")
+//!         .host_key_verification(HostKeyVerification::Fingerprint("SHA256:...".into()))
 //!         .open()
 //!         .await?;
 //!

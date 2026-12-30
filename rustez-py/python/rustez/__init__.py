@@ -8,7 +8,10 @@ Usage::
     from rustez import Device, Config
     from rustez.exceptions import ConnectError, RpcError
 
-    dev = Device(host="10.0.0.1", user="admin", passwd="secret", port=22)
+    dev = Device(
+        host="10.0.0.1", user="admin", passwd="secret",
+        host_key_fingerprint="SHA256:...",
+    )
     dev.open()
     print(dev.facts.get("hostname"))
     dev.rpc.get_interface_information(terse=True)
@@ -241,7 +244,10 @@ class Device:
 
     Usage::
 
-        dev = Device(host="10.0.0.1", user="admin", passwd="secret")
+        dev = Device(
+            host="10.0.0.1", user="admin", passwd="secret",
+            host_key_fingerprint="SHA256:...",
+        )
         dev.open()
         print(dev.facts["hostname"])
         dev.rpc.get_interface_information(terse=True)

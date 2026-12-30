@@ -19,12 +19,13 @@ const DEFAULT_RPC_TIMEOUT: Duration = Duration::from_secs(30);
 /// Created via [`Device::connect()`] which returns a [`DeviceBuilder`].
 ///
 /// ```rust,no_run
-/// use rustez::Device;
+/// use rustez::{Device, HostKeyVerification};
 ///
 /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 /// let mut dev = Device::connect("10.0.0.1")
 ///     .username("admin")
 ///     .password("secret")
+///     .host_key_verification(HostKeyVerification::Fingerprint("SHA256:...".into()))
 ///     .open()
 ///     .await?;
 ///

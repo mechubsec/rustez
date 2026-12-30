@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2] — 2026-12-29
+
+### Changed
+
+- **Python: 3.10 is now the minimum version.** The package metadata said 3.9,
+  but the package could not be imported there. The published wheels are for
+  Python 3.12 and are unaffected.
+- **rustez-cli 0.2.0:** `config rollback` now requires `--id`. It defaulted to 0,
+  the active configuration, so it reported a rollback and changed nothing. The
+  help text wrongly called 0 the previous commit, which is 1.
+
+### Documentation
+
+- The Rust and Python examples set a host-key policy. Without one, every
+  connection is refused.
+- Shorter README, with the detail in `docs/reference.md`.
+
 ## [0.20.1] — 2026-10-30
 
 ### Security
@@ -524,7 +541,8 @@ the floor was still `0.14.3`:
   was `AcceptAll`. Since `rustnetconf 0.11` the default has been `RejectAll`
   (fail-closed); the docs now reflect this.
 
-[Unreleased]: https://github.com/mechubsec/rustez/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/mechubsec/rustez/compare/v0.20.2...HEAD
+[0.20.2]: https://github.com/mechubsec/rustez/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/mechubsec/rustez/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/mechubsec/rustez/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/mechubsec/rustez/compare/v0.19.0...v0.19.1

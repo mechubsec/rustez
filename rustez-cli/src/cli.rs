@@ -172,8 +172,8 @@ pub struct ConfigConfirmArgs {
 pub struct ConfigRollbackArgs {
     #[command(flatten)]
     pub conn: ConnOpts,
-    /// Rollback id (0 = previous commit).
-    #[arg(long, default_value_t = 0)]
+    /// Junos rollback number: 1 = previous commit, 0 = active configuration (changes nothing).
+    #[arg(long)]
     pub id: u32,
 }
 
@@ -318,12 +318,15 @@ mod tests {
     }
 
     #[test]
-    fn rollback_id_defaults_to_zero() {
-        let cli = Cli::try_parse_from(["rustez", "config", "rollback", "10.0.0.1", "-u", "admin"])
-            .unwrap();
+    fn rollback_requires_an_id() {
+        let args = ["rustez", "config", "rollback", "10.0.0.1", "-u", "admin"];
+        let err = Cli::try_parse_from(args).unwrap_err();
+        assert_eq!(err.kind(), clap::error::ErrorKind::MissingRequiredArgument);
+
+        let cli = Cli::try_parse_from(args.into_iter().chain(["--id", "1"])).unwrap();
         match &cli.command {
             Command::Config(c) => match &c.command {
-                ConfigCommand::Rollback(a) => assert_eq!(a.id, 0),
+                ConfigCommand::Rollback(a) => assert_eq!(a.id, 1),
                 _ => panic!("expected rollback"),
             },
             _ => panic!("expected config"),

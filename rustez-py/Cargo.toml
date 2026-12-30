@@ -1,6 +1,6 @@
 [package]
 name = "rustez-py"
-version = "0.20.1"
+version = "0.20.2"
 edition = "2021"
 authors = ["fastrevmd-lab"]
 description = "Python bindings for rustEZ — pip install rustez"
