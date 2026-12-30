@@ -9,264 +9,147 @@
 
 <h1 align="center">rustez</h1>
 
-<p align="center">a mechub project — a Rust replacement for Juniper PyEZ</p>
+<p align="center">
+  <a href="https://crates.io/crates/rustez"><img alt="rustez version" src="https://img.shields.io/crates/v/rustez.svg?label=rustez&color=BA3909"></a>
+  <a href="https://github.com/mechubsec/rustez/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mechubsec/rustez/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-393834.svg"></a>
+</p>
 
-> **Unofficial / community project.** This repository is an independent, community-driven project. It is not affiliated with, endorsed by, sponsored by, or supported by Hewlett Packard Enterprise or Juniper Networks. "HPE", "Juniper", "SRX", "JUNOS", "Security Director" and "Juniper Mist" are trademarks of their respective owners and are used here only to describe what this software interoperates with. Please direct support and licensing questions about those products to the respective vendors.
+A Rust replacement for [Juniper PyEZ](https://github.com/Juniper/py-junos-eznc). It reads facts from Junos devices, runs commands and changes configuration over NETCONF. Use it as a Rust library, a Python package or a command-line tool.
 
-Async-first Junos device automation, replacing [Juniper PyEZ](https://github.com/Juniper/py-junos-eznc) — built on [rustnetconf](https://github.com/mechubsec/rustnetconf).
+## How to install
 
-## Why rustEZ?
+### Manual
 
-PyEZ is the de facto Python library for Junos automation. It works, but:
+For the Rust library, you need Rust 1.89 or newer (from [rustup](https://rustup.rs)) and a C compiler:
 
-- **Slow at scale** — synchronous, single-threaded. Managing hundreds of devices is painful
-- **Runtime errors** — dynamic typing means bugs surface in production, not at compile time
-- **No real concurrency** — threading is bolted on, not native
-
-rustEZ gives you the same Junos automation capabilities with:
-
-- **Native async concurrency** — async Rust with tokio enables parallel operations across thousands of devices
-- **Compile-time safety** — typed RPCs, typed facts, typed configs. Wrong RPC? The compiler tells you
-- **Parallel operations** — `tokio::join!` makes it trivial to run thousands of device operations in parallel
-
-## Architecture
-
-```
-rustez/           Core library — Device, Facts, Config, RPC, operational data
-rustez-cli/       CLI binary — Junos automation from the terminal
-rustez-py/        Python bindings via PyO3 — pip install rustez
+```bash
+cargo add rustez
+cargo add tokio --features full
 ```
 
-Built on [rustnetconf](https://github.com/mechubsec/rustnetconf) for NETCONF transport, SSH (via russh), connection pooling, vendor profiles, and event notifications (RFC 5277).
+For the command-line tool, with the same requirements:
 
-## Quick Start (Library)
+```bash
+cargo install --git https://github.com/mechubsec/rustez rustez-cli
+rustez-cli --version
+```
+
+For the Python package, you need Python 3.12 on Linux x86_64. On anything else, [build it from source](docs/reference.md#python-platforms).
+
+```bash
+pip install rustez
+```
+
+### With an AI agent
+
+Paste this into your AI coding agent:
+
+```text
+Install the rustez command-line tool from https://github.com/mechubsec/rustez.
+It needs Rust 1.89 or newer and a C compiler. Tell me before you install either one.
+Run "cargo install --git https://github.com/mechubsec/rustez rustez-cli" and check it
+with "rustez-cli --version".
+Ask me for the device address, the username, the path to my SSH key and the
+device's SSH host key fingerprint. Never ask me to paste a password or private key,
+and don't use --accept-any-host-key.
+Run "rustez-cli facts" against the device and explain the result. Don't run any
+"rustez-cli config" command until I approve it.
+```
+
+## How to use
+
+### Command line
+
+```bash
+rustez-cli facts 10.0.0.1 -u admin --key-file ~/.ssh/id_ed25519 --known-hosts ~/.ssh/known_hosts
+```
+
+Every command takes the same connection flags. They are left out below to keep the lines short:
+
+```bash
+rustez-cli rpc 10.0.0.1 "show interfaces terse"              # run a show command
+rustez-cli config diff 10.0.0.1 -f change.set                # show what would change
+rustez-cli config commit-check 10.0.0.1 -f change.set        # have the device check it, without committing
+rustez-cli config commit 10.0.0.1 -f change.set --confirm-minutes 5   # commit, undone unless confirmed
+rustez-cli config confirm 10.0.0.1                           # keep the change
+rustez-cli config rollback 10.0.0.1 --id 1                   # go back to the previous commit
+```
+
+| Flag | What it does |
+|------|--------------|
+| `-u`, `--user <name>` | Login username. Required |
+| `--key-file <path>` | Log in with an SSH private key |
+| `--password-file <path>` | Read the password from a file with mode 0600 |
+| `--known-hosts <path>` | Check the device's SSH host key against a `known_hosts` file |
+| `--host-key-fingerprint <SHA256:...>` | Accept only this SSH host key |
+| `--accept-any-host-key` | Accept any SSH host key. For labs only |
+| `--json` | Print the result as JSON |
+
+You must choose one of the three host key flags, or the connection is refused.
+
+### Rust
 
 ```rust
-use rustez::{Device, ConfigPayload};
+use rustez::{ConfigPayload, Device, HostKeyVerification};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Connect and gather facts
     let mut dev = Device::connect("10.0.0.1")
         .username("admin")
-        .password("secret")
+        .key_file("/home/admin/.ssh/id_ed25519")
+        .host_key_verification(HostKeyVerification::Fingerprint("SHA256:...".into()))
         .open()
         .await?;
 
     let facts = dev.facts().await?;
     println!("{} running Junos {}", facts.hostname, facts.version);
 
-    // Push a config change
     let mut config = dev.config()?;
     config.lock().await?;
-    config.load(ConfigPayload::Text(
-        "system { host-name new-hostname; }".into()
-    )).await?;
-
+    config.load(ConfigPayload::Set("set system host-name new-name".into())).await?;
     if let Some(diff) = config.diff().await? {
-        println!("Changes:\n{diff}");
+        println!("{diff}");
         config.commit().await?;
     }
     config.unlock().await?;
-
-    // Run an operational RPC
-    let output = dev.cli("show interfaces terse").await?;
-    println!("{output}");
 
     dev.close().await?;
     Ok(())
 }
 ```
 
-## Platform Session Limits
-
-Some Junos platforms limit the number of concurrent NETCONF sessions. Exceeding
-the limit causes connection resets.
-
-| Platform | Max Concurrent Sessions |
-|----------|------------------------|
-| vSRX | 3 |
-| SRX (branch) | 3 |
-| MX / EX / QFX | 8+ (varies by model) |
-
-When automating multiple operations against the same device, keep your
-concurrent connections within these limits. The v0.3 `DevicePool` will
-auto-detect platform personality and enforce the correct ceiling
-automatically.
-
-## Quick Start (CLI)
-
-```bash
-# Gather device facts
-rustez facts 10.0.0.1 -u admin --password-file /path/to/password-0600
-
-# Run a show command
-rustez rpc 10.0.0.1 "show interfaces terse" -u admin
-
-# Push a config
-rustez config apply 10.0.0.1 -f config.set -u admin
-```
-
-### Machine-readable output (`--json`)
-
-Every command accepts `--json`, emitting a stable envelope on stdout (success)
-or stderr (failure). The shape is identical across commands, so a bridge can
-parse one structure and branch on `ok` / `error.kind`:
-
-```bash
-rustez facts 10.0.0.1 -u admin --json
-```
-
-```json
-{
-  "ok": true,
-  "command": "facts",
-  "host": "10.0.0.1",
-  "data": { "hostname": "vsrx-1", "model": "vSRX", "version": "24.4R1", "...": "..." }
-}
-```
-
-On failure: `{"ok": false, "command": ..., "host": ..., "error": {"kind": "...", "message": "..."}}`.
-Each error `kind` maps to a distinct exit code: `usage`=1, `connect`=2, `auth`=3,
-`rpc`=4, `load`=5, `commit`=6, `rollback`=7, `internal`=8 (success is 0).
-
-### Credentials
-
-Password resolution precedence: `--password-file <PATH>` (must be a regular,
-non-symlink file at mode 0600) → `$RUSTEZ_PASSWORD` → `--key-file <PATH>`
-(key-based auth) → interactive no-echo prompt (when stdin is a TTY). There is
-no `--password` flag: a password given as a CLI argument is visible to every
-other process on the host via `ps`, and to anyone with shell-history access.
-
-### Host-key verification
-
-Verification is **fail-closed**: with no host-key flag, an unknown host key is
-rejected and the connection fails. Choose one (mutually exclusive):
-
-```bash
-rustez facts 10.0.0.1 -u admin --host-key-fingerprint SHA256:abc123...   # pin a fingerprint
-rustez facts 10.0.0.1 -u admin --known-hosts ~/.ssh/known_hosts          # verify against a known_hosts file
-rustez facts 10.0.0.1 -u admin --accept-any-host-key                     # trust on first use (lab only)
-```
-
-## Quick Start (Python)
+### Python
 
 ```python
-from rustez import Device
+from rustez import Config, Device
 
-async def main():
-    dev = await Device.connect("10.0.0.1", username="admin", password="secret")
-    facts = await dev.facts()
-    print(f"{facts.hostname} running Junos {facts.version}")
-    await dev.close()
+dev = Device(
+    host="10.0.0.1",
+    user="admin",
+    ssh_private_key_file="/home/admin/.ssh/id_ed25519",
+    host_key_fingerprint="SHA256:...",
+)
+dev.open()
+print(dev.facts["hostname"], dev.facts["version"])
+
+config = Config(dev)
+config.lock()
+config.load("set system host-name new-name", format="set")
+print(config.diff())
+config.commit(comment="rename device")
+config.unlock()
+dev.close()
 ```
 
-## Platform Support (Python)
+The [reference](docs/reference.md) covers JSON output and exit codes, logging in, host keys, session limits, Python platforms, what isn't built yet and a comparison with PyEZ.
 
-PyPI wheels are published for **Linux x86_64 only (CPython 3.12; manylinux/musllinux)**:
+## Version history
 
-| Platform | Wheel | Status |
-|----------|-------|--------|
-| Linux x86_64 (glibc) | `manylinux` | Supported |
-| Linux x86_64 (musl/Alpine) | `musllinux_1_2` | Supported |
-| Linux aarch64 | — | Not supported |
-| macOS / Windows | — | Not supported |
-
-For unsupported platforms, build from source with [maturin](https://github.com/PyO3/maturin):
-
-```bash
-pip install maturin
-git clone https://github.com/mechubsec/rustez.git
-cd rustez && maturin build --release -m rustez-py/Cargo.toml
-pip install target/wheels/*.whl
-```
-
-## Tested Platforms
-
-Verified on a real device with all integration tests passing:
-
-| Platform | Junos Version | NETCONF | Tests |
-|----------|--------------|---------|-------|
-| vSRX | 24.4R1.9 | 1.0 (EOM) | connect, facts, cli, config load/diff/commit/rollback, RFC 5277 event notifications |
-
-## Roadmap
-
-| Phase | Version | Scope |
-|-------|---------|-------|
-| 1 | v0.1 | Device, Facts, RPC, Config (load/diff/commit/rollback) |
-| 2 | v0.2 | Typed operational data (interfaces, routes, ARP, LLDP), CLI |
-| 3 | v0.3 | Software management, filesystem, shell, SCP, DevicePool with per-platform session limits |
-| 4 | v0.4 | Python bindings via PyO3 |
-| 5 | v1.0 | YANG codegen, TUI, config drift detection, 1000+ device scale |
-
-## PyEZ Comparison
-
-| Feature | PyEZ | rustEZ |
-|---------|------|--------|
-| Language | Python | Rust (with Python bindings) |
-| Concurrency | Threading (painful) | Async/await (native) |
-| Type safety | Runtime errors | Compile-time checks |
-| NETCONF library | ncclient | rustnetconf (async, pure Rust) |
-| SSH library | paramiko (OpenSSL) | russh (pure Rust) |
-| Config templating | Jinja2 | Tera |
-| Operational data | YAML Tables/Views | Typed Rust structs (serde) |
-| Multi-vendor | No (Junos only) | No (Junos only) |
-
-## Dependencies
-
-### rustez (core library)
-
-| Crate | Version | Purpose |
-|-------|---------|---------|
-| [rustnetconf](https://github.com/mechubsec/rustnetconf) | 0.15 | NETCONF client (SSH transport, RFC 6241/5277) |
-| [tokio](https://crates.io/crates/tokio) | 1 | Async runtime |
-| [quick-xml](https://crates.io/crates/quick-xml) | 0.41 | XML parsing |
-| [thiserror](https://crates.io/crates/thiserror) | 2 | Error derive macros |
-| [tracing](https://crates.io/crates/tracing) | 0.1 | Structured logging |
-| [serde](https://crates.io/crates/serde) | 1 | `Serialize` derive on `Facts` and friends |
-| [serial_test](https://crates.io/crates/serial_test) | 3 | Sequential integration tests (dev only) |
-
-### rustez-py (Python bindings)
-
-| Crate | Version | Purpose |
-|-------|---------|---------|
-| [pyo3](https://crates.io/crates/pyo3) | 0.29 | Python FFI bindings |
-| rustez | 0.20.1 | Core library |
-| rustnetconf | 0.19.1 | NETCONF client |
-| tokio | 1 | Async runtime |
-
-Python runtime dependency: [lxml](https://pypi.org/project/lxml/) >= 4.9.0
-
-## Security Audit
-
-Last audited: 2026-08-26 via `cargo audit` — **no known advisories** across 237
-dependencies. `cargo audit` and `cargo deny` both run in CI on every PR, with no
-advisory ignores configured.
-
-The previously listed RUSTSEC-2023-0071 (Marvin Attack, `rsa` 0.10.0-rc.16) no
-longer applies: `rsa` is not in the dependency tree at all, having left when
-`russh` reworked its crypto dependencies. `cargo audit` passes clean without any
-`--ignore`, so the flag that suppressed it has been removed from CI along with
-its entry in `.cargo/audit-ignored.md` — a standing ignore for a crate that is
-gone would silently suppress the advisory if the crate ever returned.
-
-One supply-chain item is tracked but not actionable: `russh` reaches SSH key
-handling through `ssh-key`, which is still on a release-candidate line
-(`0.7.0-rc.11`), pulling prerelease `argon2` and `blake2` with it. Nothing is
-known to be wrong with those versions, and the fix is upstream — this closes
-when `ssh-key` 0.7.0 goes stable, not when `russh` releases. Tracked at
-[rustnetconf#64](https://github.com/mechubsec/rustnetconf/issues/64).
-
-Run `cargo audit` to check for the latest advisories.
-
-## License
-
-Licensed under [MIT](LICENSE).
+Versions and the features added in each one are in [CHANGELOG.md](rustez/CHANGELOG.md).
 
 ---
 
-<p align="center">
-  <img src="docs/assets/mechub-mark.svg" width="28" alt=""><br>
-  <sub><code>a mechub project</code><br>
-  <a href="https://github.com/mechubsec">github.com/mechubsec</a></sub>
-</p>
+> **Unofficial / community project.** This is an independent project. It is not affiliated with, endorsed by, sponsored by or supported by Hewlett Packard Enterprise or Juniper Networks. Product names and trademarks belong to their owners and are used only to say what this software works with. For product support and licensing, contact the vendor.
+
+<p align="center"><sub>a mechub project · <a href="https://github.com/mechubsec">github.com/mechubsec</a></sub></p>
