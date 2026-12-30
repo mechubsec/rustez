@@ -29,7 +29,7 @@ All three are built on [rustnetconf](https://github.com/mechubsec/rustnetconf), 
 
 Configuration files are read as `set` commands. Use `--format text` or `--format xml` for the other formats.
 
-For `config rollback`, `--id` is the Junos rollback number: 0 is the active configuration and 1 is the one before it. The default is 0, so pass `--id 1` to undo the last commit.
+For `config rollback`, `--id` is the Junos rollback number: 0 is the active configuration and 1 is the one before it. It is required. Pass `--id 1` to undo the last commit.
 
 ### JSON output and exit codes
 

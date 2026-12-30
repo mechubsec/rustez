@@ -174,9 +174,12 @@ impl<'a> ConfigManager<'a> {
     /// they are identical.
     ///
     /// ```rust,no_run
-    /// # use rustez::Device;
+    /// # use rustez::{Device, HostKeyVerification};
     /// # async fn example() -> Result<(), Box<dyn std::error::Error>> {
-    /// let mut dev = Device::connect("10.0.0.1").open().await?;
+    /// let mut dev = Device::connect("10.0.0.1")
+    ///     .host_key_verification(HostKeyVerification::Fingerprint("SHA256:...".into()))
+    ///     .open()
+    ///     .await?;
     /// let mut cfg = dev.config()?;
     /// let diff_vs_prev_commit = cfg.diff_against(1).await?;
     /// # Ok(()) }
