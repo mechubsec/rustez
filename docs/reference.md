@@ -115,7 +115,7 @@ PyPI has wheels for CPython 3.12 on Linux x86_64 only:
 | Linux x86_64 (musl, such as Alpine) | `musllinux_1_2` |
 | Linux aarch64, macOS, Windows | None |
 
-For any other platform or Python version (3.9 or newer), build from source with [maturin](https://github.com/PyO3/maturin). This isn't tested on every platform. You need Rust as well.
+For any other platform or Python version (3.10 or newer), build from source with [maturin](https://github.com/PyO3/maturin). This isn't tested on every platform. You need Rust as well.
 
 ```bash
 pip install maturin
