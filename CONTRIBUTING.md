@@ -22,8 +22,10 @@ Cargo workspace with three members:
 ```sh
 cargo check                     # workspace type-check
 cargo test -p rustez            # unit tests, no device needed
+cargo test -p rustez-cli
 cargo clippy -p rustez -- -D warnings
 cargo clippy -p rustez-py -- -D warnings
+cargo clippy -p rustez-cli --all-targets -- -D warnings
 cargo doc -p rustez --no-deps
 cargo fmt --all -- --check
 ```

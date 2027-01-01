@@ -34,11 +34,17 @@ jobs:
       - name: cargo test (rustez, unit only)
         run: cargo test -p rustez
 
+      - name: cargo test (rustez-cli)
+        run: cargo test -p rustez-cli
+
       - name: cargo clippy (rustez, deny warnings)
         run: cargo clippy -p rustez -- -D warnings
 
       - name: cargo clippy (rustez-py, deny warnings)
         run: cargo clippy -p rustez-py -- -D warnings
+
+      - name: cargo clippy (rustez-cli, deny warnings)
+        run: cargo clippy -p rustez-cli --all-targets -- -D warnings
 
       - name: cargo doc (rustez)
         run: cargo doc -p rustez --no-deps
