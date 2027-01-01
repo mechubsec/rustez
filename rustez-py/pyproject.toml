@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "rustez"
-version = "0.20.2"
+version = "0.20.3"
 description = "Python bindings for rustEZ — Junos device automation built on Rust"
 requires-python = ">=3.10"
 license = "MIT"
