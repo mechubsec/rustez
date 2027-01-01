@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.3] — 2027-01-01
+
+### Fixed
+
+- **Chassis clusters are detected again.** `ConfigManager::load()` did not
+  auto-open a private configuration database on a cluster.
+
+### Changed
+
+- Requires `rustnetconf` 0.19.9, which has the fix
+  ([rustnetconf#165](https://github.com/mechubsec/rustnetconf/pull/165)). It
+  also brings the SSH security fixes of 0.19.8 (russh 0.67.1). No rustez API
+  change.
+
 ## [0.20.2] — 2026-12-29
 
 ### Changed
@@ -541,7 +555,8 @@ the floor was still `0.14.3`:
   was `AcceptAll`. Since `rustnetconf 0.11` the default has been `RejectAll`
   (fail-closed); the docs now reflect this.
 
-[Unreleased]: https://github.com/mechubsec/rustez/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/mechubsec/rustez/compare/v0.20.3...HEAD
+[0.20.3]: https://github.com/mechubsec/rustez/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/mechubsec/rustez/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/mechubsec/rustez/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/mechubsec/rustez/compare/v0.19.1...v0.20.0
